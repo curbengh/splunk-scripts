@@ -7,7 +7,8 @@ from argparse import ArgumentDefaultsHelpFormatter, ArgumentParser
 from os import getcwd, path
 from pathlib import Path, PurePath
 from posixpath import join as posixjoin
-from re import search
+from re import search, sub
+from sys import exit as sys_exit
 from tempfile import TemporaryDirectory
 
 old_flag = "names.append('TRUSTED_TO_AUTHENTICATE_FOR_DELEGATION')\n\n"
@@ -60,18 +61,20 @@ def exclusion(tarinfo: tarfile.TarInfo) -> tarfile.TarInfo | None:
     return tarinfo
 
 
-def main(input: str = ""):
+def main(app_path: str = ""):
     """
     :param input: Path to the downloaded Splunk app
     """
 
-    app_gz = input
+    app_gz = app_path
     while not path.isfile(app_gz):
         print(
             "Download the latest [Splunk Supporting Add-on for Active Directory]",
             "(https://splunkbase.splunk.com/app/1151) with a Splunk.com account.",
         )
-        app_gz = input("Path to splunk-supporting-add-on-for-active-directory_*.tgz: ")
+        app_gz = path.abspath(
+            Path(sub(r"^'|'$", "", input("Path to splunk-supporting-add-on-for-active-directory_*.tgz: ")))
+        )
 
     app_dir, app_filename = path.split(app_gz)
     version = PurePath(app_filename).stem.split("_")[-1]
@@ -88,11 +91,17 @@ def main(input: str = ""):
 
         r_str = ""
         f_path = path.join(app_out_dir, "bin", "packages", "app", "formatting_extensions.py")
-        with open(f_path, encoding="utf-8") as r:
-            r_str = r.read()
-        with open(f_path, "w", encoding="utf-8") as w:
-            w.write(r_str.replace(old_flag, new_flags).replace(old_format, new_format))
-        print(f'Patched "{path.basename(f_path)}"')
+        if path.isfile(f_path):
+            with open(f_path, encoding="utf-8") as r:
+                r_str = r.read()
+        if "'1.2.840.113556.1.4.1460'" not in r_str:
+            with open(f_path, "w", encoding="utf-8") as w:
+                w.write(r_str.replace(old_flag, new_flags).replace(old_format, new_format))
+            print(f'Patched "{path.basename(f_path)}"')
+        else:
+            print("\"formatting_extensions.py\" contains '1.2.840.113556.1.4.1460' string,")
+            print(f'"{app_gz}" is probably already patched, skipping...')
+            sys_exit(1)
 
         with tarfile.open(new_gz, "w:gz") as tar_server:
             tar_server.add(app_out_dir, filter=exclusion, arcname=app)
@@ -102,9 +111,7 @@ def main(input: str = ""):
 
 if __name__ == "__main__":
     files = Path(getcwd()).glob("splunk-supporting-add-on-for-active-directory_*.tgz")
-    app_paths = []
-    for i in files:
-        app_paths.append(i)
+    app_paths = [file for file in files]
     app_path = app_paths[0] if len(app_paths) >= 1 else ""
 
     parser = ArgumentParser(
@@ -112,7 +119,7 @@ if __name__ == "__main__":
         formatter_class=ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
-        "--input",
+        "--app-path",
         "-i",
         help="Path to Splunk app.",
         default=app_path,

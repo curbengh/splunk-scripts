@@ -77,6 +77,64 @@
             }
           }
         ]
+      },
+      {
+        "objectName": "Processes",
+        "displayName": "Processes",
+        "parentName": "BaseSearch",
+        "comment": { "tags": ["process", "report"] },
+        "calculations": [
+          {
+            "outputFields": [
+              {
+                "fieldName": "signature_id",
+                "owner": "Processes",
+                "type": "number",
+                "fieldSearch": "",
+                "required": false,
+                "multivalue": false,
+                "hidden": false,
+                "editable": true,
+                "displayName": "signature_id",
+                "comment": {
+                  "description": "Windows Event ID",
+                  "recommended": true
+                }
+              }
+            ],
+            "calculationID": "Endpoint_Processes_fillnull_signature_id",
+            "owner": "Processes",
+            "editable": true,
+            "comment": "",
+            "calculationType": "Eval",
+            "expression": "if(isnull(signature_id) OR signature_id=\"\",\"unknown\",signature_id)"
+          },
+          {
+            "outputFields": [
+              {
+                "fieldName": "signature",
+                "owner": "Processes",
+                "type": "string",
+                "fieldSearch": "",
+                "required": false,
+                "multivalue": false,
+                "hidden": false,
+                "editable": true,
+                "displayName": "signature",
+                "comment": {
+                  "description": "Windows Event description",
+                  "recommended": true
+                }
+              }
+            ],
+            "calculationID": "Endpoint_Processes_fillnull_signature",
+            "owner": "Processes",
+            "editable": true,
+            "comment": "",
+            "calculationType": "Eval",
+            "expression": "if(isnull(signature) OR signature=\"\",\"unknown\",signature)"
+          }
+        ]
       }
     ]
   },
